@@ -1,128 +1,558 @@
 # Aldermoor University Student Portal
 
-A full-stack student management portal for a **fictional** university, built for an internship selection project. Students sign in to see results, register for re-examinations, pay simulated fees, read notices, raise support tickets and chat with an AI assistant. Administrators manage students, results, notices, tickets and applications.
+A full-stack student management portal built for a fictional university as part of an internship selection project. The platform brings essential academic and administrative workflows into a centralized digital environment, allowing students to manage their academic activities while administrators oversee university operations.
 
-> Status: built, type-checked and production-built (`next build`) locally. It has **not** been deployed or run against a live Supabase project by its author. Follow the steps below to deploy it yourself.
+Built using **Next.js, TypeScript, Tailwind CSS, Supabase, PostgreSQL, and the Groq API**, the application combines role-based access control, academic record management, simulated payment workflows, and an AI-powered student support assistant.
+
+## Overview
+
+The Aldermoor University Portal is designed to simplify common university processes and reduce dependency on manual administrative workflows.
+
+The platform addresses several key requirements:
+
+- **How can students access academic information?** — Centralized dashboards, student profiles, term-wise results, SGPA and CGPA information.
+- **How can academic processes be managed?** — Re-examination registration, photocopy requests, revaluation applications, and result publication.
+- **How can payments be tracked?** — Simulated fee payments, transaction history, payment status, and printable receipts.
+- **How can students communicate with the administration?** — Notices, support tickets, and ticket replies.
+- **How can students access assistance?** — An AI-powered chatbot for university-related queries.
+- **How can administrators manage operations?** — Dedicated administrative dashboards for student records, results, notices, payments, and applications.
+
+---
 
 ## Features
 
-**Student portal**: ID/password login · dashboard · profile (edit phone and address) · results by term with SGPA/CGPA and highlighted failures · re-examination workflow (eligibility → summary → payment → confirmation → reference number → history, duplicate-proof) · simulated payment gateway (success/failure, transaction history, printable receipt, retry) · notices with category filter and important highlighting · support tickets with replies · Groq AI chatbot · photocopy applications · revaluation applications · result PDF download · password reset.
+### Student Portal
 
-**Admin portal** (separate login and layout): overview stats and activity feed · student search/filter/profile/suspend · result entry grid with server-calculated grades, draft and publish · notice create/edit/delete with schedule and expiry · ticket inbox, replies, status changes · re-examination registrations with filters · photocopy/revaluation processing.
+- Student authentication and dashboard.
+- Student profile with editable contact information.
+- Academic results organized by semester.
+- SGPA and CGPA display.
+- Failed-subject identification.
+- Re-examination eligibility and registration workflow.
+- Simulated payment gateway with success and failure scenarios.
+- Payment history and printable receipts.
+- Notices with category filtering and important notices highlighted.
+- Support ticket creation and replies.
+- Photocopy application submission.
+- Revaluation application submission.
+- Result PDF downloads.
+- Password reset through email verification.
+- AI-powered student support chatbot.
 
-## Tech stack
+### Admin Portal
 
-Next.js 15 (App Router) · TypeScript · Tailwind CSS 3 · shadcn/ui-style components (Radix primitives, hand-written so no CLI is needed) · Lucide icons · Server Actions + Route Handlers · Supabase (PostgreSQL, Auth, RLS) · Zod · pdf-lib · Groq API · Vercel.
+- Dedicated administrator authentication and dashboard.
+- Overview statistics and activity feed.
+- Student search, filtering, profile management, and account suspension.
+- Result entry with server-calculated grades.
+- Draft and published result management.
+- Notice creation, editing, deletion, scheduling, and expiry.
+- Support ticket management and replies.
+- Ticket status updates.
+- Re-examination registration management.
+- Payment and transaction management.
+- Photocopy and revaluation application processing.
 
-## Folder structure
+---
 
-```
-app/
-  login, admin/login, forgot-password, reset-password, auth/callback   Auth pages
-  student/*                      Student portal pages
-  admin/*                        Admin portal pages
-  api/chat, api/results/pdf      Chatbot and PDF route handlers
-  actions/                       Server Actions (auth, student, admin)
-components/                      UI primitives, app shell, forms, chat widget
-lib/                             Supabase clients, auth guards, grades, fees, validators, FAQ
-supabase/migrations/0001_schema.sql   Tables, indexes, RLS policies
-scripts/seed.mjs                 Sample data + demo accounts
-middleware.ts                    Session refresh and route gating
-```
+## Technology Stack
 
-## Setup
-
-### 1. Create a Supabase project
-1. Go to <https://supabase.com> → **New project** (free tier is fine). Wait until it is ready.
-2. **Project Settings → API**: copy the *Project URL*, the *anon public* key and the *service_role* key.
-3. **Authentication → Sign In / Providers → Email**: keep Email enabled and **turn off "Allow new users to sign up"** (accounts are created only by the seed script/admins).
-4. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (or `http://localhost:3000` locally) and add `<site-url>/auth/callback` to *Redirect URLs* (needed for password reset).
-
-### 2. Run the database migration
-Open **SQL Editor → New query**, paste the whole of `supabase/migrations/0001_schema.sql`, click **Run**. (Run it once on a fresh project.)
-
-### 3. Configure environment variables
-```bash
-cp .env.example .env.local     # then fill in the values
-```
-| Variable | Where it is used |
+| Layer | Technologies |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-safe Supabase config |
-| `SUPABASE_SERVICE_ROLE_KEY` | **Server only**: bypasses RLS, used after identity and ownership checks |
-| `GROQ_API_KEY` | **Server only**: chatbot |
-| `GROQ_MODEL` | Optional, defaults to `llama-3.3-70b-versatile` |
-| `NEXT_PUBLIC_SITE_URL` | Optional, used in password-reset links |
+| Frontend | Next.js 15, React 19, TypeScript |
+| Styling | Tailwind CSS 3 |
+| UI Components | Radix primitives, custom shadcn/ui-style components |
+| Icons | Lucide React |
+| Backend | Next.js Server Actions and Route Handlers |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth, `@supabase/ssr` |
+| Database Security | PostgreSQL Row Level Security |
+| Validation | Zod |
+| PDF Generation | pdf-lib |
+| Runtime AI | Groq API, Llama model |
+| Deployment | Vercel |
 
-If the Supabase variables are missing, the app shows a `/setup` page listing what is missing.
+---
 
-### 4. Install and seed
+## Architecture & Application Structure
+
+The application follows a full-stack Next.js architecture, with server-side operations handling authentication, authorization, validation, and database interactions.
+
+```text
+                 Student / Administrator
+                           |
+                           v
+                 Next.js Application
+                  (App Router + UI)
+                           |
+             +-------------+-------------+
+             |                           |
+             v                           v
+       Authentication              Application UI
+       Supabase Auth             Student / Admin Portal
+             |                           |
+             +-------------+-------------+
+                           |
+                           v
+                 Server Actions &
+                  Route Handlers
+                           |
+             +-------------+-------------+
+             |             |             |
+             v             v             v
+         Supabase       Business       Groq API
+        PostgreSQL       Logic        AI Chatbot
+             |
+             v
+       Row Level Security
+```
+
+### Project Structure
+
+```text
+app/
+  login/
+  admin/login/
+  forgot-password/
+  reset-password/
+  auth/callback/
+  student/
+  admin/
+  api/
+    chat/
+    results/pdf/
+  actions/
+
+components/
+  UI primitives
+  Application layouts
+  Forms
+  Chat widget
+
+lib/
+  Supabase clients
+  Authentication guards
+  Grade calculations
+  Fee calculations
+  Validation schemas
+  FAQ configuration
+
+supabase/
+  migrations/
+    0001_schema.sql
+
+scripts/
+  seed.mjs
+
+middleware.ts
+```
+
+---
+
+## Demo Access
+
+The application includes predefined demo accounts to allow reviewers to explore the student and administrator workflows.
+
+| Role | Login ID | Password |
+|---|---|---|
+| Student | `AU25CS001` | `Student@123` |
+| Student | `AU25CS003` | `Student@123` |
+| Student | `AU25BA001` | `Student@123` |
+| Administrator | `ADMIN01` | `Admin@12345` |
+
+Use the **Demo Login** option on the respective login page to access the demonstration accounts.
+
+### Demo Account Scenarios
+
+- `AU25CS001`: Includes failed subjects, a paid photocopy application, and open support tickets.
+- `AU25CS003`: Includes a failed payment scenario that can be retried.
+- `AU25BA001`: Includes a pending re-examination payment scenario.
+- `ADMIN01`: Provides access to administrative management features.
+
+All 40 seeded student accounts (`AU25CS001–020` and `AU25BA001–020`) share the same demo password.
+
+BBA Semester 3 results are seeded as unpublished drafts. They become visible to students only after an administrator publishes them through the Results section.
+
+### Demo Data and Contact Information Disclaimer
+
+The portal contains sample student records and demonstration data intended to showcase the application's functionality. Although Aldermoor University is fictional, some contact details, including phone numbers and email addresses in the demonstration dataset, may coincidentally correspond to actual individuals.
+
+**Please do not use the WhatsApp or Gmail communication options to contact individuals whose details appear in the demo data.** The information is provided for demonstration purposes only and should not be treated as permission to initiate communication.
+
+If you wish to test communication-related functionality, please replace the existing contact details with your own phone number or email address before proceeding. Alternatively, use contact details for which you have explicit permission.
+
+Please handle all displayed contact information responsibly. The project is a demonstration environment and does not guarantee the accuracy, ownership, or availability of sample contact details.
+
+### Password Reset Testing
+
+The seeded email addresses use fictional `.example` domains and are not intended to receive actual emails.
+
+To test the password-reset workflow:
+
+1. Open Supabase Authentication → Users.
+2. Update the email address of a demo account to an email address you control.
+3. Update the corresponding email in the `public.users` table.
+4. Use the Forgot Password option on the login page.
+5. Follow the password-reset link received in your inbox.
+
+---
+
+## Local Setup
+
+### Prerequisites
+
+- Node.js 20.6 or later.
+- npm.
+- A Supabase account and project.
+- A Groq API key for chatbot functionality.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Khwaish-Shah0207/Aldermoor-Portal.git
+cd Aldermoor-Portal
+```
+
+### 2. Install Dependencies
+
 ```bash
 npm install
-npm run seed       # creates 1 admin, 40 students, results, notices, tickets, payments
-npm run dev        # http://localhost:3000
 ```
-The seed script is idempotent (safe to run again) and needs Node 20.6+.
 
-## Demo credentials
+### 3. Create a Supabase Project
 
-| Role | ID | Password |
-|---|---|---|
-| Student (has 2 failed subjects, a paid photocopy, open tickets) | `AU25CS001` | `Student@123` |
-| Student (failed payment, can retry) | `AU25CS003` | `Student@123` |
-| Student (pending re-exam payment) | `AU25BA001` | `Student@123` |
-| Administrator | `ADMIN01` (use **/admin/login**) | `Admin@12345` |
+1. Visit [Supabase](https://supabase.com/) and create a new project.
+2. Open Project Settings → API.
+3. Copy the Project URL, anon public key, and service role key.
+4. Open Authentication → Sign In / Providers → Email.
+5. Keep Email authentication enabled and disable public sign-ups, since accounts are created through the seed script or administrators.
+6. Under Authentication → URL Configuration, configure the local application URL and the required authentication callback URL.
 
-All 40 students (`AU25CS001–020`, `AU25BA001–020`) share the demo password. Change these passwords before any real use. BBA Semester 3 results are seeded as an **unpublished draft**, so BBA students do not see them until you publish from *Admin → Results*.
+For local development, use:
 
-**Password reset:** seeded emails are fictional (`au25cs001@aldermoor.example`) so no mail arrives. To test it, change a demo user's email to your own in Supabase **Authentication → Users** (and the same value in the `users.email` table column), then use *Forgot password*.
+```text
+http://localhost:3000
+```
 
-## Groq chatbot
-1. Create a key at <https://console.groq.com/keys>.
-2. Put it in `.env.local` as `GROQ_API_KEY=...` (and in Vercel's environment variables), then restart.
+Add the following redirect URL:
 
-The chat UI and `/api/chat` integration are complete. Without a key the widget shows "The assistant is not activated yet…". The server prompt contains the FAQ (`lib/faq.ts`) plus live published notices, and instructs the model never to invent a student's marks, payments or registrations. The key never reaches the browser.
+```text
+http://localhost:3000/auth/callback
+```
 
-## Deploy to Vercel
-1. Push to GitHub:
-   ```bash
-   git init && git add . && git commit -m "Aldermoor portal"
-   git branch -M main
-   git remote add origin https://github.com/<you>/<repo>.git
-   git push -u origin main
-   ```
-2. At <https://vercel.com/new> import the repository (framework is auto-detected as Next.js).
-3. Under **Environment Variables** add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY` (and optionally `GROQ_MODEL`).
-4. Click **Deploy**. Vercel shows your public URL (`https://<project>.vercel.app`).
-5. Put that URL into Supabase *Authentication → URL Configuration* (step 1.4) and, if desired, `NEXT_PUBLIC_SITE_URL`.
+### 4. Configure the Database
 
-The app uses no local storage or filesystem and no hard-coded hosts, so it runs on Vercel serverless functions as is.
+Open the Supabase SQL Editor and execute:
 
-## Security implementation
-- **Authentication**: Supabase Auth; sessions are HTTP-only cookies managed by `@supabase/ssr`; middleware refreshes and validates the JWT with Supabase on every request. Passwords are hashed by Supabase Auth (bcrypt).
-- **Authorization is server-side**: roles live in `public.users`. Every layout and every Server Action calls `requireStudent` / `requireAdmin` (or the `…OrNull` variants), never trusting client state. A suspended account is refused at login and on every later request.
-- **Ownership**: every student query filters by the signed-in student's id, which comes from the session. No student id is accepted from the client (including the PDF endpoint).
-- **Server trust boundary**: fees are always recomputed on the server; eligibility for re-examination is re-checked from published failed results; payment status changes use a conditional update so a double click cannot apply twice; students have no code path that writes results or payments.
-- **Validation**: Zod on all inputs; admin mark keys are checked against the programme's real student and subject ids.
-- **RLS (defence in depth)**: enabled on every table. Anonymous users have no privileges; students can only read their own rows and **published** results/live notices, may create their own tickets/messages, and may update only `phone` and `address` (column-level grant); admins get full access via `is_admin()`. This was tested against a local PostgreSQL with Supabase role stubs.
-- **Login hardening**: the same error for unknown ID and wrong password; the service-role key and Groq key are only read in server code (`server-only`).
-- **Headers**: `X-Frame-Options`, `nosniff`, `Referrer-Policy`.
+```text
+supabase/migrations/0001_schema.sql
+```
 
-## Assumptions
-- Fees: re-exam ₹1,500, photocopy ₹500, revaluation ₹1,000 per subject (`lib/fees.ts`). Pass mark 40; 10-point grading scale (`lib/grades.ts`).
-- Login ID maps to the account email through the `users` table, so students can have any contact email.
-- One re-exam registration per subject, ever (database unique constraint). Results store the latest marks only; the re-exam outcome is entered by an admin overwriting the marks.
-- Admin accounts are created by the seed script or in Supabase (insert an `auth` user, then a `users` row with `role = 'admin'`).
+This migration creates the required database tables, indexes, and Row Level Security policies.
 
-## Technical trade-offs
-- **Service-role reads with explicit checks, plus RLS**: simpler and faster to build than passing user JWTs to every query. The trade-off is that app code, not the database, enforces ownership for server-rendered pages; RLS still protects any direct PostgREST access with the anon key. A stricter variant would use the session client for student reads.
-- **Native `<select>` and hand-written shadcn-style components** instead of the shadcn CLI: fewer dependencies and no network step.
-- **No rate limiting** on login or chat. Add Vercel/Upstash limits before real use.
-- **Simulated payments** only record outcomes; a real gateway would need signed webhooks and idempotency keys.
-- **No automated test suite**; verification was type-checking, a production build and SQL-level RLS checks.
-- Marks are numeric to 0.5 precision; there is no audit history of mark edits (only a coarse activity log).
+Run it once on a fresh Supabase project.
 
-## Suggested university pricing model
-For a SaaS offering to universities: a per-active-student annual licence (for example ₹150–400 per student per year, tiered by volume) with a minimum annual platform fee covering one campus; AI assistant usage metered or bundled up to a monthly token allowance; one-time onboarding/data-migration fee; optional add-ons (real payment gateway integration, SSO, SMS/email notifications, custom reports) priced separately. Small colleges could start on a flat tier up to 1,000 students. These figures are illustrative assumptions, not market research.
+### 5. Configure Environment Variables
 
-## AI tools disclosure
-This project was designed and generated with **Claude (Anthropic)**, which wrote the code, SQL, seed data and this README in a single session. The runtime chatbot uses the **Groq API** (Llama model). Review, test and adapt the code before relying on it; all names, data and branding are fictional.
+Create a `.env.local` file in the project root using `.env.example` as a reference.
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+
+GROQ_API_KEY=your-groq-api-key
+GROQ_MODEL=llama-3.3-70b-versatile
+
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-safe Supabase public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side database operations requiring elevated privileges |
+| `GROQ_API_KEY` | Authentication for the runtime AI chatbot |
+| `GROQ_MODEL` | Optional chatbot model configuration |
+| `NEXT_PUBLIC_SITE_URL` | Application URL used when generating password-reset links |
+
+**Important:** Never commit `.env.local` or expose service-role and Groq API keys in client-side code.
+
+If the required Supabase environment variables are missing, the application displays a setup page identifying the missing configuration.
+
+### 6. Seed the Database
+
+Run:
+
+```bash
+npm run seed
+```
+
+The seed script creates:
+
+- 1 administrator account.
+- 40 student accounts.
+- Sample academic results.
+- Notices.
+- Support tickets.
+- Payment records.
+- Other demonstration data.
+
+The seed script is idempotent and can safely be executed again.
+
+### 7. Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+---
+
+## AI Chatbot Configuration
+
+The student support chatbot uses the Groq API to generate responses to university-related queries.
+
+### Setup
+
+1. Create an API key through [Groq Console](https://console.groq.com/keys).
+2. Add the key to `.env.local`:
+
+```env
+GROQ_API_KEY=your-groq-api-key
+```
+
+3. Configure the desired model:
+
+```env
+GROQ_MODEL=llama-3.3-70b-versatile
+```
+
+4. Restart the development server.
+
+The chatbot uses the university FAQ configuration in `lib/faq.ts`, along with published notices, to provide relevant responses.
+
+The API key is accessed exclusively through server-side code and is never exposed to the browser.
+
+The chatbot is designed not to invent student-specific marks, payment details, or registration information.
+
+---
+
+## Deployment
+
+The application can be deployed using Vercel.
+
+### Deploying to Vercel
+
+1. Push the project repository to GitHub.
+2. Open [Vercel](https://vercel.com/) and import the GitHub repository.
+3. Select Next.js as the framework, if not detected automatically.
+4. Configure the required environment variables under Project Settings → Environment Variables.
+5. Deploy the application.
+6. Copy the deployed application URL.
+7. Open Supabase → Authentication → URL Configuration.
+8. Update the Site URL and add the deployed application's authentication callback URL.
+
+Ensure that all required Supabase and Groq credentials are configured in the Vercel environment.
+
+---
+
+## Security Implementation
+
+Security and access control are handled through Supabase Auth, server-side authorization checks, and PostgreSQL Row Level Security.
+
+### Authentication
+
+- Supabase Auth manages user authentication.
+- Sessions are maintained using HTTP-only cookies through `@supabase/ssr`.
+- Middleware refreshes and validates sessions.
+- Passwords are securely managed by Supabase Auth.
+- Suspended accounts are prevented from logging in and accessing protected routes.
+
+### Authorization
+
+- Student and administrator roles are stored in `public.users`.
+- Protected layouts and Server Actions use server-side authorization guards.
+- Student access is restricted to the authenticated student's own records.
+- Client-provided identity information is not trusted for ownership checks.
+
+### Database Security
+
+- Row Level Security is enabled on database tables.
+- Anonymous users have no general database privileges.
+- Students can access their own records and published academic results.
+- Students can create their own support tickets and messages.
+- Student profile updates are restricted to permitted fields such as phone number and address.
+- Administrative access is controlled through the `is_admin()` policy function.
+
+### Server-Side Validation
+
+- Zod validates application inputs.
+- Fee amounts are recalculated on the server.
+- Re-examination eligibility is checked against published failed results.
+- Payment status updates use conditional database operations to prevent duplicate processing.
+- Students do not have a code path to modify academic results or payment records.
+
+### Secret Management
+
+The Supabase service-role key and Groq API key are restricted to server-side code and are not exposed through client components.
+
+---
+
+## Key Technical Decisions
+
+### 1. Server-Side Business Logic
+
+Critical operations such as fee calculation, re-examination eligibility, result publication, and payment status updates are handled on the server.
+
+This prevents the client from being the authority for sensitive academic or financial operations.
+
+### 2. Supabase Authentication and PostgreSQL
+
+Supabase provides authentication and persistent PostgreSQL storage in a single managed platform.
+
+This reduces infrastructure complexity while providing database-level access control through Row Level Security.
+
+### 3. Simulated Payment Gateway
+
+The payment module demonstrates payment success and failure scenarios, transaction tracking, printable receipts, and retry functionality.
+
+It focuses on demonstrating the complete application workflow without requiring an actual payment provider or processing real financial transactions.
+
+### 4. Role-Based Application Structure
+
+The student and administrator portals use separate layouts and protected routes.
+
+Students access academic and support-related features, while administrators receive the management functionality required to oversee university operations.
+
+### 5. AI-Assisted Student Support
+
+The Groq-powered chatbot provides an additional support channel for university-related queries.
+
+Its responses are supported by a predefined FAQ and published notices. Student-specific academic and transaction information is not fabricated by the chatbot.
+
+---
+
+## Assumptions and Technical Trade-offs
+
+The application was developed as a demonstration of a practical university management system, with an emphasis on maintainable architecture and realistic workflows.
+
+### Assumptions
+
+- Aldermoor University is a fictional institution created for this project.
+- The application uses INR as its currency.
+- The pass mark is 40.
+- The grading system follows a 10-point scale.
+- Re-examination fees are ₹1,500 per subject.
+- Photocopy fees are ₹500 per subject.
+- Revaluation fees are ₹1,000 per subject.
+- Student login IDs are mapped to account email addresses through the `users` table.
+- Student and administrator accounts are created through the seed script or administrative database setup.
+- Only published results are visible to students.
+- One re-examination registration per subject is permitted.
+- The latest marks are stored for each subject; re-examination outcomes are entered by administrators by updating the marks.
+
+### Technical Trade-offs
+
+**1. Supabase Service-Role Operations with Explicit Checks**
+
+Service-role operations simplify certain server-side database workflows. The trade-off is that application code must perform explicit identity and ownership checks because the service-role key bypasses RLS. RLS remains an additional protection for direct database access using the public client.
+
+**2. Managed Backend Infrastructure**
+
+Supabase was selected instead of maintaining a separate database server and authentication service. This reduces operational complexity but introduces dependency on the Supabase platform.
+
+**3. Simulated Payments**
+
+The payment workflow records simulated transaction outcomes rather than processing real payments. A production implementation would require payment gateway integration, signed webhooks, and robust transaction verification.
+
+**4. No Login or Chat Rate Limiting**
+
+Rate limiting has not been implemented for login and chatbot endpoints. A production deployment should introduce appropriate request limits, abuse prevention, and monitoring.
+
+**5. Numeric Result Precision**
+
+Academic marks support increments of 0.5. A detailed historical audit trail for every marks modification is not implemented; the application maintains a coarser activity log.
+
+**6. No Automated Test Suite**
+
+Verification includes TypeScript checking, a production build, and SQL-level Row Level Security checks. A comprehensive automated unit and integration testing suite remains a potential enhancement.
+
+---
+
+## Proposed SaaS Pricing Model
+
+The Aldermoor University Portal could be developed further as a SaaS platform offered to educational institutions.
+
+The following pricing structure is an illustrative proposal rather than an existing commercial offering or verified market estimate.
+
+| Pricing Component | Proposed Model |
+|---|---|
+| Small Institutions | Flat annual subscription for up to 1,000 students |
+| Standard Institutions | ₹150–₹400 per active student per year, tiered by volume |
+| Onboarding | One-time setup and data migration fee |
+| AI Assistant | Bundled monthly usage allowance or metered API usage |
+| Additional Integrations | Separately priced optional modules |
+
+### Potential Add-on Services
+
+- Real payment gateway integration.
+- Single Sign-On (SSO).
+- SMS and email notifications.
+- Advanced academic and administrative reports.
+- Custom institutional branding.
+- Dedicated onboarding and support.
+
+Actual pricing would need to be evaluated against infrastructure costs, AI usage, institution size, support requirements, and customer demand.
+
+---
+
+## Future Enhancements
+
+Potential improvements for a production-oriented version include:
+
+- Integration with a real payment gateway.
+- Automated email and SMS notifications.
+- Advanced analytics and academic performance reports.
+- Comprehensive audit trails for administrative actions.
+- Automated scheduled jobs for reminders and notifications.
+- Expanded role and permission management.
+- Comprehensive automated testing.
+- Additional security monitoring and rate limiting.
+- Integration with external university information systems.
+
+---
+
+## AI Tools Disclosure
+
+AI-assisted development tools were used during the development of the Aldermoor University Portal to support different stages of the software engineering workflow.
+
+The tools included:
+
+- **Google Antigravity:** Used as an AI-assisted development environment to support code implementation, code navigation, debugging, frontend development, and iterative refinement of application features.
+- **ChatGPT (OpenAI):** Used for technical discussions, architectural brainstorming, code explanations, debugging assistance, problem-solving, and documentation support.
+- **Claude (Anthropic):** Used as an AI-assisted development tool for implementation guidance, code generation, reviewing development approaches, and assisting with technical problem-solving.
+
+These tools served as development aids throughout the project. Their outputs were reviewed, evaluated, adapted, and integrated as part of the development process.
+
+### Runtime AI Integration
+
+The AI chatbot available within the application is powered by the **Groq API**, using the configured Llama language model.
+
+The development tools listed above are separate from the AI service used by the running application.
+
+---
+
+## Project Objective
+
+The Aldermoor University Student Portal demonstrates how a centralized digital platform can simplify academic administration, improve access to student services, and organize institutional workflows.
+
+By combining role-based access control, structured database operations, automated business logic, and AI-assisted support, the project provides a foundation for a more efficient university management experience.
+
+**Aldermoor University — A Connected Campus Experience.**
