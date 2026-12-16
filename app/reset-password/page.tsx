@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AuthLayout } from "@/components/auth-layout";
-import { ResetForm } from "@/components/login-form";
+import { ResetForm } from "@/components/reset-form";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Choose a new password" };
