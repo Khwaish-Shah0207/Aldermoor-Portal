@@ -24,6 +24,52 @@ export async function login(_prev: ActionResult | null, fd: FormData): Promise<A
   redirect(portal === "admin" ? "/admin" : "/student");
 }
 
+async function authenticate(loginId: string, password: string, portal: "student" | "admin"): Promise<ActionResult> {
+  const admin = createAdminClient();
+
+  const { data: row } = await admin
+    .from("users")
+    .select("email, role, status")
+    .ilike("login_id", loginId)
+    .maybeSingle();
+
+  const invalid = { ok: false, message: "Invalid ID or password." };
+
+  if (!row || row.role !== portal) return invalid;
+
+  if (row.status !== "active") {
+    return {
+      ok: false,
+      message: "This account is suspended. Please contact the university office.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: row.email,
+    password,
+  });
+
+  if (error) return invalid;
+
+  redirect(portal === "admin" ? "/admin" : "/student");
+}
+
+
+export async function demoLogin(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const portal = fd.get("portal");
+
+  if (portal !== "student" && portal !== "admin") {
+    return { ok: false, message: "Invalid demo portal." };
+  }
+
+  const credentials = portal === "student"
+    ? { loginId: "AU25CS001", password: "Student@123" }
+    : { loginId: "ADMIN01", password: "Admin@12345" };
+
+  return authenticate(credentials.loginId, credentials.password, portal);
+}
+
 export async function logout(fd: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();

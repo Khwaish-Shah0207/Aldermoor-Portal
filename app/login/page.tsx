@@ -30,11 +30,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       }
     >
       <LoginForm portal="student" notice={notice} />
-      <div className="mt-5 rounded-[10px] border border-stroke bg-surface/70 px-4 py-3 text-xs text-body">
-        <p className="font-semibold text-heading">Demo Student Login</p>
-        <p className="mt-1">User ID: <span className="font-medium text-heading">AU25CS001</span></p>
-        <p>Password: <span className="font-medium text-heading">Student@123</span></p>
-      </div>
+      
     </AuthLayout>
   );
 }

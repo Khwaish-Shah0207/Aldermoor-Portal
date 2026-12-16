@@ -18,11 +18,7 @@ export default async function AdminLogin({ searchParams }: { searchParams: Promi
       footer={<p>Student? <Link className="font-semibold text-heading hover:text-brand hover:underline" href="/login">Student sign in</Link></p>}
     >
       <LoginForm portal="admin" notice={sp.error ? { ok: false, text: "This account cannot access the admin portal." } : undefined} />
-      <div className="mt-5 rounded-[10px] border border-stroke bg-surface/70 px-4 py-3 text-xs text-body">
-        <p className="font-semibold text-heading">Demo Admin Login</p>
-        <p className="mt-1">User ID: <span className="font-medium text-heading">ADMIN01</span></p>
-        <p>Password: <span className="font-medium text-heading">Admin@12345</span></p>
-      </div>
+      
     </AuthLayout>
   );
 }
